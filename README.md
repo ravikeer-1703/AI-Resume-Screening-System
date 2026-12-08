@@ -46,14 +46,20 @@ The application uses a structured LLM output approach to generate consistent job
 - JWT-based authentication.
 - User-specific data management.
 
-### 6. Interactive Dashboard
+### 6. Registration Email Notifications
+- Automatically send a welcome and registration confirmation email after successful account creation.
+- Send email notifications in the background using FastAPI background tasks, so the registration response is not held up by the SMTP request.
+- Deliver HTML email content with the user's full name and NexaATS branding.
+- Send email through Gmail SMTP using `fastapi-mail`.
+
+### 7. Interactive Dashboard
 - Modern Streamlit interface.
 - Resume analysis results.
 - ATS score visualization.
 - Skills match and missing skills.
 - Resume optimization results.
 
-### 7. Docker Deployment
+### 8. Docker Deployment
 - Containerized FastAPI backend.
 - Containerized Streamlit frontend.
 - MySQL database running in Docker.
@@ -75,6 +81,7 @@ The application uses a structured LLM output approach to generate consistent job
 | ORM | SQLAlchemy |
 | Data Validation | Pydantic |
 | Authentication | JWT |
+| Email Delivery | Gmail SMTP with `fastapi-mail` |
 | PDF Processing | PyMuPDF |
 | Visualization | Plotly |
 | Containerization | Docker |
@@ -99,12 +106,12 @@ The application uses a structured LLM output approach to generate consistent job
         v               v
    PDF PROCESSING    USER AUTH
         |               |
-        v               |
+        v               +-------> MYSQL DATABASE
    RESUME TEXT          |
    EXTRACTION           |
         |               |
         v               v
-   LANGCHAIN       MYSQL DATABASE
+   LANGCHAIN       GMAIL SMTP
         |
         v
     GOOGLE GEMINI
@@ -131,11 +138,12 @@ AI-Resume-Analyzer/
 │
 ├── backend/
 │   ├── main.py
-│   ├── database.py
+│   ├── db.py
 │   ├── models.py
-│   ├── schemas.py
-│   ├── routes/
-│   ├── services/
+│   ├── routes.py
+│   ├── controller.py
+│   ├── send_mail.py
+│   ├── settings.py
 │   └── requirements.txt
 │
 ├── frontend/
@@ -189,9 +197,38 @@ DB_CONNECTION=mysql+pymysql://root:your_mysql_password@mysql:3306/ResumeAnalyzer
 
 GEMINI_API_KEY=your_gemini_api_key
 SECRET_KEY=your_secret_key
+MAIL_USERNAME=your_gmail_address@gmail.com
+MAIL_PASSWORD=your_gmail_app_password
+MAIL_FROM=your_gmail_address@gmail.com
 ```
 
 Never commit your actual `.env` file or expose API keys and passwords.
+
+### Email Configuration
+
+The registration endpoint sends an HTML confirmation email after a user is successfully added to the database. Configure Gmail SMTP by adding the following variables to the project `.env` file:
+
+```env
+MAIL_USERNAME=your_gmail_address@gmail.com
+MAIL_PASSWORD=your_gmail_app_password
+MAIL_FROM=your_gmail_address@gmail.com
+```
+
+`MAIL_PASSWORD` must be a Gmail App Password, not the account's normal password. Enable two-step verification on the Gmail account, create an App Password, and use that generated password as `MAIL_PASSWORD`.
+
+Email delivery settings are defined in `backend/send_mail.py`:
+
+- SMTP server: `smtp.gmail.com`
+- SMTP port: `587`
+- STARTTLS: Enabled
+- Sender name: `NexaATS | AI Resume Intelligence`
+- Subject: `Registration Confirmation`
+
+The Docker backend receives these variables through `env_file: .env`, as configured in `docker-compose.yml`. Restart the containers after changing email settings:
+
+```bash
+docker compose up -d --build backend
+```
 
 ### 3. Build and Run with Docker Compose
 
@@ -249,7 +286,7 @@ The following are the main application workflows. Refer to Swagger UI for the ex
 
 | Feature | Description |
 |---|---|
-| User Registration | Register a new user |
+| User Registration | Register a new user and send a confirmation email in the background |
 | User Login | Authenticate users |
 | Resume Upload | Upload resume and job description |
 | Resume Parsing | Extract structured resume information |
