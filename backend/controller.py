@@ -1,4 +1,4 @@
-from fastapi import Depends, HTTPException, status, Request, Header, UploadFile, File
+from fastapi import Depends, HTTPException, status, Request, Header, UploadFile, File, BackgroundTasks
 from pathlib import Path
 from sqlalchemy.orm import Session
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -10,7 +10,7 @@ from backend.settings import settings
 from datetime import datetime, timedelta, timezone
 from langchain_community.document_loaders import PyMuPDFLoader
 from tempfile import TemporaryDirectory
-# import fitz
+from backend.send_mail import send_mail
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -34,16 +34,15 @@ llm_model = ChatGoogleGenerativeAI(model = "gemini-3.5-flash-lite", temperature=
 
 
 
-# Home page route ==================================================================================================
+# ================================= Home page route =================================================
 def home_page():
     return {"message": "Resume Analyzer API is running"}
 
 
 
-# user registration function to register a new user in the database =====================================================
-def user_registration(body: UserRegistrationSchema, db: Session):
+# ================= user registration function to register a new user in the database ==================
+async def user_registration(body: UserRegistrationSchema, bg_task:BackgroundTasks, db: Session):
     try:
-
         existing_user = db.query(UserModel).filter(UserModel.user_name == body.user_name).first()
         if existing_user:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User with this username already exists.")
@@ -67,10 +66,11 @@ def user_registration(body: UserRegistrationSchema, db: Session):
         db.commit()
         db.refresh(new_user)
 
+        bg_task.add_task(send_mail, [new_user.email], new_user.full_name)
         return new_user
 
     except Exception as e:
-        db.rollback()
+        # db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail = str(e))
 
 

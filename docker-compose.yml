@@ -4,6 +4,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    image: ravikeer1703/ai-resume-analyzer:backend   #for pushing image on docker hub
     container_name: resume_backend
     ports:
       - "8000:8000"
@@ -18,6 +19,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+    image: ravikeer1703/ai-resume-analyzer:frontend     #for pushing image on docker hub
     container_name: resume_frontend
     ports:
       - "8501:8501"

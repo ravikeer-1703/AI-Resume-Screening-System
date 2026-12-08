@@ -42,6 +42,7 @@ class UserData(base):
     linkedin_url = Column(String(200), nullable=True)
     phone_number = Column(String(20), nullable=True)
     location = Column(Text, nullable=True)
+   
 
     # # Relationship
     # user = relationship( "User", back_populates="user_data")

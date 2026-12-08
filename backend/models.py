@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, computed_field, ConfigDict
+from pydantic import BaseModel, Field, computed_field, ConfigDict, EmailStr
 from datetime import datetime as DateTime
 from typing import List, Literal, Optional
 
@@ -57,12 +57,12 @@ class UserDataSchema(BaseModel):
 class UserRegistrationSchema(BaseModel):
    full_name: str = Field(..., description="Full name of the user")
    user_name: str = Field(..., description="Username for the user")
-   email: str = Field(..., description="Email address of the user")
+   email: EmailStr = Field(..., description="Email address of the user")
    password: str = Field(..., description="Password for the user")
 
 
 
-# user response model for API response
+# user response model for API response22
 class UserResponseSchema(BaseModel):
    model_config = ConfigDict(from_attributes=True)
    full_name: str

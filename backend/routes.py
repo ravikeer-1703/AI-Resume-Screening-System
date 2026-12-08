@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status, Request, Header, UploadFile, File, HTTPException
+from fastapi import APIRouter, Depends, status, Request, Header, UploadFile, File, HTTPException, BackgroundTasks
 from pathlib import Path
 from sqlalchemy.orm import Session
 from backend import controller
@@ -19,8 +19,8 @@ def home_page():
 
 # user registration route to register a new user in the database
 @task_route.post("/registration", response_model=UserResponseSchema, status_code = status.HTTP_201_CREATED)
-def registration(body: UserRegistrationSchema, db: Session = Depends(get_db)):
-    return controller.user_registration(body, db)
+async def registration(body: UserRegistrationSchema,bg_task:BackgroundTasks, db: Session = Depends(get_db)):
+    return await controller.user_registration(body, bg_task, db)
 
 
 # ================= login route to authenticate a user and return a JWT token ===============
